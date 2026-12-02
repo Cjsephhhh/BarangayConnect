@@ -34,7 +34,14 @@ export default function App() {
           </ProtectedRoute>
         }
       />
-      <Route path="/cases" element={<ProtectedRoute><Cases /></ProtectedRoute>} />
+      <Route
+        path="/cases"
+        element={
+          <ProtectedRoute>
+            <Cases />
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
