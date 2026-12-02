@@ -1,6 +1,16 @@
 server:
   port: ${PORT:8080}
 spring:
+  config:
+    import: optional:file:.env[.properties]
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:core-schema.sql
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   application:
     name: barangayconnect-api
   datasource:

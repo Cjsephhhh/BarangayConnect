@@ -6,9 +6,11 @@ on:
       - main
       - increment-1-auth
       - increment-2-profile-password
+      - increment-3-core-features
   pull_request:
     branches:
       - main
+      - increment-2-profile-password
   workflow_dispatch:
 
 permissions:
@@ -58,8 +60,8 @@ jobs:
         working-directory: frontend
         run: npm run build
 
-      - name: Commit formatted source to Increment 2
-        if: github.event_name == 'push' && github.ref == 'refs/heads/increment-2-profile-password'
+      - name: Commit formatted source to increment branch
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/increment-2-profile-password' || github.ref == 'refs/heads/increment-3-core-features')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

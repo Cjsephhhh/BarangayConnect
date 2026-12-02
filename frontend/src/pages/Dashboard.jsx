@@ -118,12 +118,11 @@ export default function Dashboard() {
         <a className="side-link active">
           <LayoutDashboard size={18} /> Dashboard
         </a>
-        {info[3].map((x, i) => (
-          <a className="side-link" key={x}>
-            {icons[i]}
-            {x}
-          </a>
-        ))}
+        {user?.role !== 'SYSTEM_ADMINISTRATOR' && (
+          <Link to="/cases" className="side-link">
+            <FileText size={18} /> Dispute resolution
+          </Link>
+        )}
         <div className="side-bottom">
           <div className="side-help">
             <ShieldCheck size={18} />
@@ -177,26 +176,33 @@ export default function Dashboard() {
             </button>
           )}
         </div>
-        <div className="feature-grid">
-          {info[3].map((x, i) => (
-            <article className="feature-card" key={x}>
-              <div className="feature-icon">{icons[i]}</div>
-              <h4>{x}</h4>
-              <p>
-                {
-                  [
-                    'Access the tools and information assigned to your role.',
-                    'Review and manage the information relevant to your work.',
-                    'Keep your BarangayConnect workspace up to date.',
-                  ][i]
-                }
-              </p>
-              <span className="text-action">
-                Available in your workspace <span>→</span>
-              </span>
-            </article>
-          ))}
-        </div>
+        {user?.role !== 'SYSTEM_ADMINISTRATOR' && (
+          <Link className="small-primary case-link" to="/cases">
+            <FileText size={18} /> Open case workspace
+          </Link>
+        )}
+        {user?.role === 'SYSTEM_ADMINISTRATOR' && (
+          <div className="feature-grid">
+            {info[3].map((x, i) => (
+              <article className="feature-card" key={x}>
+                <div className="feature-icon">{icons[i]}</div>
+                <h4>{x}</h4>
+                <p>
+                  {
+                    [
+                      'Access the tools and information assigned to your role.',
+                      'Review and manage the information relevant to your work.',
+                      'Keep your BarangayConnect workspace up to date.',
+                    ][i]
+                  }
+                </p>
+                <span className="text-action">
+                  Available in your workspace <span>→</span>
+                </span>
+              </article>
+            ))}
+          </div>
+        )}
         {user?.role === 'SYSTEM_ADMINISTRATOR' && (
           <>
             <div className="section-heading">
