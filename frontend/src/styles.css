@@ -835,3 +835,30 @@ td {
     font-size: 22px;
   }
 }
+
+.case-area { padding-bottom: 20px; }
+.case-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.case-link { width: fit-content; text-decoration: none; }
+.case-secondary { border: 1px solid #cddbd2; background: white; color: #214536; padding: 9px 14px; border-radius: 7px; font-size: 12px; font-weight: 600; }
+.case-form { display: grid; gap: 15px; margin: 16px 0; }
+.case-form label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: #264638; }
+.case-form input, .case-form select, .case-form textarea { width: 100%; border: 1px solid #cfdcd2; border-radius: 7px; padding: 10px; font: inherit; color: #24382d; background: #fff; }
+.case-form textarea { resize: vertical; min-height: 80px; }
+.case-form .small-primary, .case-form .case-secondary { width: fit-content; }
+.case-muted { color: #586d60; font-size: 12px; line-height: 1.6; }
+.case-guidance { background: #edf4ee; border: 1px solid #d1e0d5; padding: 20px; border-radius: 9px; line-height: 1.7; }
+.case-heading, .case-event { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.case-heading h2, .case-heading h4 { margin: 0; }
+.case-details { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+.case-details dt { font-size: 11px; color: #687c70; }
+.case-details dd { font-size: 13px; margin: 5px 0; overflow-wrap: anywhere; }
+.case-description { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.65; }
+.case-event { border-top: 1px solid #e6ece8; padding: 12px 0; font-size: 12px; align-items: flex-start; }
+.case-event p { margin: 5px 0; overflow-wrap: anywhere; }
+.case-event small { color: #586d60; flex-shrink: 0; }
+.case-hearing { border: 1px solid #dce5de; border-radius: 8px; margin: 12px 0; padding: 15px; }
+.case-hearing p { font-size: 13px; }
+.case-hearing details { margin: 10px 0; }
+.case-hearing summary { cursor: pointer; color: #285d46; font-size: 12px; font-weight: 600; }
+.case-area button:disabled { opacity: .55; cursor: not-allowed; }
+@media(max-width: 620px) { .case-details { grid-template-columns: 1fr; } .case-event { flex-wrap: wrap; } }

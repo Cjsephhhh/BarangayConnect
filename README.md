@@ -231,3 +231,28 @@ Use credentials from a real SMTP provider or institutional email service. Do not
 12. Confirm reset tokens are stored as hashes and password hashes are BCrypt.
 
 Runtime testing requires the Supabase connection and SMTP variables to be configured locally. Do not use real personal accounts or passwords as submission test credentials.
+
+## Increment 3 – Core dispute resolution
+
+Branch: `increment-3-core-features`. Existing account and password features remain in place.
+
+### Implemented in this branch
+
+- Preliminary rule-based eligibility checklist and informational process guidance (FR-011–FR-013; no LLM call).
+- Structured complaint intake using the complainant's existing registered details, registered-resident walk-in encoding, case numbers, and secretary review/return/referral (FR-010, FR-020, FR-022–FR-024).
+- Authenticated JPG/PNG/PDF evidence upload/download: up to five files of 5 MB each (FR-021).
+- Manual jurisdiction confirmation when accepting a complaint (partial FR-028–FR-031).
+- Mediation/conciliation scheduling, overlap prevention, cancellation/rescheduling and attendance (FR-034, FR-035, partial FR-038, FR-039).
+- Resident-owned case visibility, assigned-official access for Lupon members, status history, filtering and search, withdrawal and outcome records (FR-026, FR-044–FR-047, FR-052–FR-053; some lifecycle limitations remain).
+
+The application currently assumes one participating barangay workspace. Automatic geocoding and routing, actual SMS delivery/reminders, multilingual guidance, Pangkat membership, official printable documents and CFA, and full draft/report functionality are not completed. Do not present them as implemented.
+
+### Run and verify
+
+Use the existing Supabase JDBC credentials. From backend, copy .env.example to .env if needed, replace placeholders privately and run `mvn spring-boot:run`. The backend imports .env as properties and initializes the private `barangay_core` schema, leaving previous account tables intact. It requires PostgreSQL schema creation privileges and the Supabase anon/authenticated roles. In production use reviewed migrations and a least-privilege application role.
+
+The Data API is not used. Before real data entry, restrict existing public account tables using RLS and/or revoke Data API grants after reviewing compatibility. New case tables are in a non-public schema with direct anon/authenticated grants revoked.
+
+Run frontend with `npm install` and `npm run dev`. Sign in as a resident, open the case workspace, submit a fictional complaint and attach evidence. Use the system administrator dashboard to create test secretary, Punong Barangay and Lupon accounts. As secretary, accept/return/refer a complaint and record the verified barangay. Schedule a hearing, verify overlapping schedules are rejected, then record attendance after the hearing starts and record an outcome. Verify that another resident cannot view the case or its attachments. Use fictional test data only.
+
+Live Supabase, external integration and end-to-end browser verification are required before claiming completion. The Increment 3 completion report is deferred.
