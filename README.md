@@ -256,3 +256,8 @@ The Data API is not used. Before real data entry, restrict existing public accou
 Run frontend with `npm install` and `npm run dev`. Sign in as a resident, open the case workspace, submit a fictional complaint and attach evidence. Use the system administrator dashboard to create test secretary, Punong Barangay and Lupon accounts. As secretary, accept/return/refer a complaint and record the verified barangay. Schedule a hearing, verify overlapping schedules are rejected, then record attendance after the hearing starts and record an outcome. Verify that another resident cannot view the case or its attachments. Use fictional test data only.
 
 Live Supabase, external integration and end-to-end browser verification are required before claiming completion. The Increment 3 completion report is deferred.
+
+
+## Hardening automated tests
+
+From the repository root, run `mvn -f backend/pom.xml test` (or enter `backend` and run `mvn test`). Java 17 and Maven are required. `HardeningMvcTest` uses MockMvc, real case access checks and security filters, and mocked JDBC, session, account and SMTP dependencies. It does not require live Supabase or SMTP credentials and does not prove live integration availability. Test live integrations separately using dedicated test accounts and non-production settings. Set a unique `JWT_SECRET` of at least 32 bytes in the backend environment before running the app.
