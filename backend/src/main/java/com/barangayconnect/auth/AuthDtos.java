@@ -17,7 +17,7 @@ public final class AuthDtos {
       @NotBlank @Email @Size(max = 180) String email,
       @NotBlank @Size(min = 8, max = 72) String password) {}
 
-  public record LoginRequest(@NotBlank String identifier, @NotBlank String password) {}
+  public record LoginRequest(@NotBlank @Size(max = 180) String identifier, @NotBlank @Size(max = 72) String password) {}
 
   public record UserResponse(
       Long id,
@@ -35,7 +35,7 @@ public final class AuthDtos {
 
   public record CreateOfficialRequest(
       @NotBlank @Size(max = 120) String fullName,
-      @NotBlank @Email String email,
+      @NotBlank @Email @Size(max = 180) String email,
       @NotBlank @Pattern(regexp = "^09[0-9]{9}$") String mobileNumber,
       @NotBlank @Size(max = 220) String address,
       @NotBlank @Size(min = 8, max = 72) String temporaryPassword,

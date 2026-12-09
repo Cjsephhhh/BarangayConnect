@@ -89,15 +89,19 @@ public class CaseController {
   }
 
   @GetMapping
-  public List<Map<String, Object>> list(
+  public CasePage list(
       Authentication auth,
       @RequestParam(defaultValue = "") String status,
       @RequestParam(defaultValue = "") String category,
       @RequestParam(defaultValue = "") String search,
       @RequestParam(required = false) LocalDate from,
-      @RequestParam(required = false) LocalDate to) {
-    return service.list(auth.getName(), status, category, search, from, to);
+      @RequestParam(required = false) LocalDate to,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "25") int size) {
+    return service.list(auth.getName(), status, category, search, from, to, page, size);
   }
+
+  public record CasePage(List<Map<String, Object>> items, int page, int size, boolean hasNext) {}
 
   @GetMapping("/residents")
   @PreAuthorize("hasRole('BARANGAY_SECRETARY')")

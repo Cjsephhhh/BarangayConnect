@@ -52,14 +52,29 @@ export default function Dashboard() {
   const { user, logout } = useAuth()
   const [users, setUsers] = useState([])
   const [logs, setLogs] = useState([])
+  const [userPage, setUserPage] = useState(0)
+  const [logPage, setLogPage] = useState(0)
+  const [moreUsers, setMoreUsers] = useState(false)
+  const [moreLogs, setMoreLogs] = useState(false)
+  const [counts, setCounts] = useState({ total: 0, active: 0, logs: 0 })
+  const [busy, setBusy] = useState(false)
   const [showCreate, setShowCreate] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const info = roles[user?.role] || roles.RESIDENT
-  async function loadAdmin() {
+  async function loadAdmin(up = userPage, lp = logPage) {
     try {
-      setUsers(await api('/admin/users'))
-      setLogs(await api('/admin/audit-logs'))
+      const [u, l] = await Promise.all([
+        api('/admin/users?page=' + up + '&size=25'),
+        api('/admin/audit-logs?page=' + lp + '&size=8'),
+      ])
+      setUsers(u.items)
+      setLogs(l.items)
+      setUserPage(u.page)
+      setLogPage(l.page)
+      setMoreUsers(u.hasNext)
+      setMoreLogs(l.hasNext)
+      setCounts({ total: u.total, active: u.activeCount, logs: l.total })
     } catch (e) {
       setError(e.message)
     }
@@ -69,7 +84,11 @@ export default function Dashboard() {
   }, [user])
   async function createOfficial(e) {
     e.preventDefault()
+    if (busy) return
     const f = new FormData(e.currentTarget)
+    setBusy(true)
+    setError('')
+    setMessage('')
     try {
       await api('/admin/officials', {
         method: 'POST',
@@ -84,20 +103,27 @@ export default function Dashboard() {
       })
       setMessage('Official account created successfully.')
       setShowCreate(false)
-      loadAdmin()
+      await loadAdmin()
     } catch (err) {
       setError(err.message)
+    } finally {
+      setBusy(false)
     }
   }
   async function toggle(id, active) {
+    if (busy || !window.confirm(active ? 'Activate this account?' : 'Deactivate this account?')) return
+    setBusy(true)
+    setError('')
     try {
       await api('/admin/users/' + id + '/status', {
         method: 'PATCH',
         body: JSON.stringify({ active }),
       })
-      loadAdmin()
+      await loadAdmin()
     } catch (e) {
       setError(e.message)
+    } finally {
+      setBusy(false)
     }
   }
   return (
@@ -215,17 +241,17 @@ export default function Dashboard() {
               <div className="stat-card">
                 <Users />
                 <span>Total accounts</span>
-                <strong>{users.length}</strong>
+                <strong>{counts.total}</strong>
               </div>
               <div className="stat-card">
                 <ShieldCheck />
                 <span>Active accounts</span>
-                <strong>{users.filter((x) => x.active).length}</strong>
+                <strong>{counts.active}</strong>
               </div>
               <div className="stat-card">
                 <Activity />
                 <span>Audit entries</span>
-                <strong>{logs.length}</strong>
+                <strong>{counts.logs}</strong>
               </div>
             </div>
             {showCreate && (
@@ -262,7 +288,7 @@ export default function Dashboard() {
                     </select>
                   </label>
                 </div>
-                <button className="primary-btn">Create account</button>
+                <button className="primary-btn" disabled={busy}>{busy ? "Saving…" : "Create account"}</button>
               </form>
             )}
             <section className="data-panel">
@@ -271,7 +297,7 @@ export default function Dashboard() {
                   <h3>User accounts</h3>
                   <p>Manage registered residents and barangay officials.</p>
                 </div>
-                <span className="count-pill">{users.length} accounts</span>
+                <span className="count-pill">{counts.total} accounts</span>
               </div>
               <div className="table-wrap">
                 <table>
@@ -296,7 +322,7 @@ export default function Dashboard() {
                           <span className="status-pill">{u.active ? 'Active' : 'Inactive'}</span>
                         </td>
                         <td>
-                          <button className="table-action" onClick={() => toggle(u.id, !u.active)}>
+                          <button className="table-action" disabled={busy} onClick={() => toggle(u.id, !u.active)}>
                             Set {u.active ? 'inactive' : 'active'}
                           </button>
                         </td>
@@ -304,6 +330,11 @@ export default function Dashboard() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="case-toolbar">
+                <button className="case-secondary" disabled={busy || userPage === 0} onClick={() => loadAdmin(userPage - 1, logPage)}>Previous</button>
+                <span>Page {userPage + 1}</span>
+                <button className="case-secondary" disabled={busy || !moreUsers} onClick={() => loadAdmin(userPage + 1, logPage)}>Next</button>
               </div>
             </section>
             <section className="data-panel">
@@ -324,7 +355,7 @@ export default function Dashboard() {
                     </tr>
                   </thead>
                   <tbody>
-                    {logs.slice(0, 8).map((l) => (
+                    {logs.map((l) => (
                       <tr key={l.id}>
                         <td>{l.action}</td>
                         <td>{l.actorEmail || 'System'}</td>
@@ -334,6 +365,11 @@ export default function Dashboard() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="case-toolbar">
+                <button className="case-secondary" disabled={busy || logPage === 0} onClick={() => loadAdmin(userPage, logPage - 1)}>Previous</button>
+                <span>Page {logPage + 1}</span>
+                <button className="case-secondary" disabled={busy || !moreLogs} onClick={() => loadAdmin(userPage, logPage + 1)}>Next</button>
               </div>
             </section>
           </>

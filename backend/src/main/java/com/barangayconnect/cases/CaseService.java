@@ -92,8 +92,12 @@ public class CaseService {
         "SELECT id, full_name, role FROM public.user_accounts WHERE active=true AND role IN ('PUNONG_BARANGAY','LUPON_MEMBER') ORDER BY full_name");
   }
 
-  public List<Map<String, Object>> list(
-      String email, String status, String category, String search, LocalDate from, LocalDate to) {
+  public CaseController.CasePage list(
+      String email, String status, String category, String search, LocalDate from, LocalDate to,
+      int page, int size) {
+    require(page >= 0 && page <= 100000 && size >= 1 && size <= 100, "Invalid pagination.");
+    require(status.length() <= 32 && category.length() <= 80 && search.length() <= 220, "Search filters are too long.");
+    require(from == null || to == null || !from.isAfter(to), "From date must not follow to date.");
     var u = actor(email);
     var sql =
         new StringBuilder(
@@ -130,8 +134,12 @@ public class CaseService {
       sql.append(" AND created_at<?");
       args.add(java.sql.Timestamp.from(to.plusDays(1).atStartOfDay(MANILA).toInstant()));
     }
-    sql.append(" ORDER BY created_at DESC LIMIT 500");
-    return db.queryForList(sql.toString(), args.toArray());
+    sql.append(" ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?");
+    args.add(size + 1);
+    args.add((long) page * size);
+    var rows = db.queryForList(sql.toString(), args.toArray());
+    boolean hasNext = rows.size() > size;
+    return new CaseController.CasePage(List.copyOf(rows.subList(0, Math.min(size, rows.size()))), page, size, hasNext);
   }
 
   public Map<String, Object> submit(String email, CaseController.Intake r) {

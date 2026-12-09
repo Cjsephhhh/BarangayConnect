@@ -59,6 +59,8 @@ public class SecurityConfig {
   @Bean
   CorsConfigurationSource corsConfigurationSource(
       @Value("${app.cors.allowed-origin}") String origin) {
+    if (origin.isBlank() || origin.contains("*"))
+      throw new IllegalStateException("FRONTEND_ORIGIN must be a specific frontend origin.");
     CorsConfiguration c = new CorsConfiguration();
     c.setAllowedOrigins(List.of(origin));
     c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
