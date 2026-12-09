@@ -277,9 +277,9 @@ public class CaseService {
             id,
             official.getId(),
             r.venue().trim());
-    require(
-        !Boolean.TRUE.equals(overlap),
-        "The case, venue or official already has an overlapping hearing.");
+    if (Boolean.TRUE.equals(overlap)) {
+      throw fail(HttpStatus.CONFLICT, "The case, venue or official already has an overlapping hearing.");
+    }
     return official;
   }
 

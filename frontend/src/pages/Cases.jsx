@@ -291,6 +291,11 @@ export default function Cases() {
           body: data,
         },
       )
+      if (response.status === 401) {
+        localStorage.removeItem('bc_token')
+        window.location.replace('/login')
+        throw new Error('Session expired. Please sign in again.')
+      }
       const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(result.message || 'Upload rejected. Maximum 5 MB per file.')
       setSelected(result)
@@ -308,6 +313,11 @@ export default function Cases() {
           file.id,
         { headers: { Authorization: 'Bearer ' + localStorage.getItem('bc_token') } },
       )
+      if (response.status === 401) {
+        localStorage.removeItem('bc_token')
+        window.location.replace('/login')
+        throw new Error('Session expired. Please sign in again.')
+      }
       if (!response.ok) throw new Error('Evidence could not be downloaded.')
       const url = URL.createObjectURL(await response.blob())
       const link = document.createElement('a')

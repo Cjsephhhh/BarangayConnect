@@ -7,10 +7,14 @@ on:
       - increment-1-auth
       - increment-2-profile-password
       - increment-3-core-features
+      - develop
+      - 'hardening/**'
+      - 'test/**'
   pull_request:
     branches:
       - main
       - increment-2-profile-password
+      - develop
   workflow_dispatch:
 
 permissions:

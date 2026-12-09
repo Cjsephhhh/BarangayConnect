@@ -42,7 +42,7 @@ export default function App() {
           </ProtectedRoute>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<main style={{ padding: '3rem' }}><h1>404 — Page not found</h1><p>The requested page does not exist.</p><a href="/">Return to BarangayConnect</a></main>} />
     </Routes>
   )
 }
