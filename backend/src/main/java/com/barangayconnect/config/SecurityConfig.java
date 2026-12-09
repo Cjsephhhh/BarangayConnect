@@ -41,6 +41,17 @@ public class SecurityConfig {
                     .permitAll()
                     .anyRequest()
                     .authenticated())
+        .exceptionHandling(e -> e
+            .authenticationEntryPoint((request, response, error) -> {
+              response.setStatus(401);
+              response.setContentType("application/json");
+              response.getWriter().write("{\"message\":\"Authentication required or session expired.\"}");
+            })
+            .accessDeniedHandler((request, response, error) -> {
+              response.setStatus(403);
+              response.setContentType("application/json");
+              response.getWriter().write("{\"message\":\"Access denied.\"}");
+            }))
         .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class)
         .build();
   }

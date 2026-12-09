@@ -1,5 +1,10 @@
 server:
   port: ${PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
 spring:
   config:
     import: optional:file:.env[.properties]
@@ -47,7 +52,7 @@ spring:
             enable: true
 app:
   jwt:
-    secret: ${JWT_SECRET:change-this-development-secret-to-a-long-random-256-bit-key-before-deployment}
+    secret: ${JWT_SECRET}
     expiration-minutes: 30
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
