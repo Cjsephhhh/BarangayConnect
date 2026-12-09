@@ -203,6 +203,8 @@ export default function Cases() {
   const staff = secretary || user?.role === 'PUNONG_BARANGAY'
   const lupon = user?.role === 'LUPON_MEMBER'
   const [cases, setCases] = useState([])
+  const [casePage, setCasePage] = useState(0)
+  const [hasNext, setHasNext] = useState(false)
   const [residents, setResidents] = useState([])
   const [officials, setOfficials] = useState([])
   const [selected, setSelected] = useState(null)
@@ -214,9 +216,14 @@ export default function Cases() {
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
 
-  async function load(query = filters) {
+  async function load(query = filters, page = 0) {
     const params = new URLSearchParams(Object.entries(query).filter(([, v]) => v))
-    setCases(await api('/cases?' + params.toString()))
+    params.set('page', String(page))
+    params.set('size', '25')
+    const result = await api('/cases?' + params.toString())
+    setCases(result.items)
+    setCasePage(result.page)
+    setHasNext(result.hasNext)
   }
 
   useEffect(() => {
@@ -525,6 +532,11 @@ export default function Cases() {
                   </table>
                 </div>
                 {cases.length === 0 && <p className="case-muted">No matching complaints.</p>}
+                <div className="case-toolbar">
+                  <button className="case-secondary" disabled={busy || casePage === 0} onClick={() => run(() => load(filters, casePage - 1))}>Previous</button>
+                  <span>Page {casePage + 1}</span>
+                  <button className="case-secondary" disabled={busy || !hasNext} onClick={() => run(() => load(filters, casePage + 1))}>Next</button>
+                </div>
               </section>
             )}
             {mode === 'guide' && (

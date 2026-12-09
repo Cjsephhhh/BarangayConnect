@@ -11,4 +11,6 @@ public interface UserRepository extends JpaRepository<UserAccount, Long> {
   boolean existsByEmailIgnoreCase(String email);
 
   boolean existsByMobileNumber(String mobile);
+
+  long countByActiveTrue();
 }

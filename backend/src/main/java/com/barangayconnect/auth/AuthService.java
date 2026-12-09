@@ -200,12 +200,29 @@ public class AuthService {
     return users.findByEmailIgnoreCase(email).map(this::dto).orElseThrow();
   }
 
-  public List<UserResponse> all() {
-    return users.findAll().stream().map(this::dto).toList();
+  public record AccountPage(List<UserResponse> items, long total, long activeCount, int page, boolean hasNext) {}
+
+  public record AuditEntry(Long id, String actorEmail, String action, String entityType, Instant createdAt) {}
+
+  public record AuditPage(List<AuditEntry> items, long total, int page, boolean hasNext) {}
+
+  private org.springframework.data.domain.PageRequest pageRequest(int page, int size, Sort sort) {
+    if (page < 0 || page > 100000 || size < 1 || size > 100)
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid pagination.");
+    return org.springframework.data.domain.PageRequest.of(page, size, sort);
   }
 
-  public List<AuditLog> logs() {
-    return audit.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
+  public AccountPage all(int page, int size) {
+    var result = users.findAll(pageRequest(page, size, Sort.by("id")));
+    return new AccountPage(result.getContent().stream().map(this::dto).toList(),
+        result.getTotalElements(), users.countByActiveTrue(), page, result.hasNext());
+  }
+
+  public AuditPage logs(int page, int size) {
+    var result = audit.findAll(pageRequest(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
+    return new AuditPage(result.getContent().stream()
+        .map(x -> new AuditEntry(x.getId(), x.getActorEmail(), x.getAction(), x.getEntityType(), x.getCreatedAt()))
+        .toList(), result.getTotalElements(), page, result.hasNext());
   }
 
   private AuthResponse session(UserAccount u) {

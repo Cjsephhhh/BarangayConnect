@@ -1,11 +1,9 @@
 package com.barangayconnect.admin;
 
-import com.barangayconnect.audit.AuditLog;
 import com.barangayconnect.auth.*;
 import com.barangayconnect.auth.AuthDtos.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.util.List;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -21,8 +19,9 @@ public class AdminController {
   }
 
   @GetMapping("/users")
-  public List<UserResponse> users() {
-    return service.all();
+  public AuthService.AccountPage users(@RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "25") int size) {
+    return service.all(page, size);
   }
 
   @PostMapping("/officials")
@@ -30,17 +29,18 @@ public class AdminController {
     return service.createOfficial(r, q);
   }
 
-  public record StatusRequest(boolean active) {}
+  public record StatusRequest(@jakarta.validation.constraints.NotNull Boolean active) {}
 
   @PatchMapping("/users/{id}/status")
   public MessageResponse status(
-      @PathVariable Long id, @RequestBody StatusRequest r, Authentication a) {
+      @PathVariable Long id, @Valid @RequestBody StatusRequest r, Authentication a) {
     service.setActive(id, r.active(), a.getName());
     return new MessageResponse("Account status updated.");
   }
 
   @GetMapping("/audit-logs")
-  public List<AuditLog> logs() {
-    return service.logs();
+  public AuthService.AuditPage logs(@RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "8") int size) {
+    return service.logs(page, size);
   }
 }
