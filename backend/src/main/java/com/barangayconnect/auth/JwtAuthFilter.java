@@ -45,6 +45,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                   List.of(new SimpleGrantedAuthority("ROLE_" + s.getUser().getRole().name())));
           SecurityContextHolder.getContext().setAuthentication(a);
         }
+      } catch (org.springframework.dao.DataAccessException | org.springframework.transaction.TransactionException failure) {
+        SecurityContextHolder.clearContext();
+        org.slf4j.LoggerFactory.getLogger(JwtAuthFilter.class).warn("Session storage unavailable: {}", failure.getClass().getSimpleName());
+        res.setStatus(503);
+        res.setContentType("application/json");
+        res.getWriter().write("{\"message\":\"The service is temporarily unavailable. Please retry shortly.\"}");
+        return;
       } catch (Exception ignored) {
         SecurityContextHolder.clearContext();
       }

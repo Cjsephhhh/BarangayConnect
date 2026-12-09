@@ -16,6 +16,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.MailException;
+import org.slf4j.LoggerFactory;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -61,6 +63,7 @@ public class PasswordResetService {
   public void requestReset(String email, HttpServletRequest request) {
     JavaMailSender sender = mailSenders.getIfAvailable();
     if (smtpHost.isBlank() || sender == null) {
+      LoggerFactory.getLogger(PasswordResetService.class).warn("Password recovery SMTP is not configured.");
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE,
           "Password recovery email is not configured. Contact the system administrator.");
@@ -92,7 +95,13 @@ public class PasswordResetService {
             + link
             + "\n\nIf you did not request this change, you can ignore this email. "
             + "Your current password will remain unchanged.\n\nBarangayConnect");
-    sender.send(message);
+    try {
+      sender.send(message);
+    } catch (MailException e) {
+      LoggerFactory.getLogger(PasswordResetService.class).warn("Password recovery email delivery failed: {}", e.getClass().getSimpleName());
+      // Roll back the unused token and avoid disclosing account existence to the client.
+      throw new DeliveryUnavailable();
+    }
     audit.save(
         new AuditLog(
             user.getId(),
@@ -144,6 +153,12 @@ public class PasswordResetService {
             "USER_ACCOUNT",
             user.getId(),
             null));
+  }
+
+  public static class DeliveryUnavailable extends ResponseStatusException {
+    public DeliveryUnavailable() {
+      super(HttpStatus.SERVICE_UNAVAILABLE, "Email delivery is temporarily unavailable.");
+    }
   }
 
   private String hash(String value) {

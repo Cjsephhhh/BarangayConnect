@@ -78,9 +78,13 @@ public class ProfileController {
   @PostMapping("/forgot-password")
   public MessageResponse forgotPassword(
       @Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest httpRequest) {
-    resetService.requestReset(request.email(), httpRequest);
+    try {
+      resetService.requestReset(request.email(), httpRequest);
+    } catch (PasswordResetService.DeliveryUnavailable e) {
+      // Same response for existing and unknown accounts; service logs failure and rolls back.
+    }
     return new MessageResponse(
-        "If an account exists for that email, a password reset link has been sent.");
+        "If the account exists and email delivery is available, a reset link will arrive. If you do not receive it, try again later or contact the administrator.");
   }
 
   @PostMapping("/reset-password")
