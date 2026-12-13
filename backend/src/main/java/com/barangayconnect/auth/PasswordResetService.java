@@ -4,12 +4,18 @@ import com.barangayconnect.audit.AuditLog;
 import com.barangayconnect.audit.AuditLogRepository;
 import com.barangayconnect.user.UserAccount;
 import com.barangayconnect.user.UserRepository;
+import jakarta.mail.MessagingException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.Base64;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.HexFormat;
 import java.util.Locale;
 import org.springframework.beans.factory.ObjectProvider;
@@ -17,6 +23,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.MailException;
+import org.springframework.mail.MailSendException;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -98,7 +105,7 @@ public class PasswordResetService {
     try {
       sender.send(message);
     } catch (MailException e) {
-      LoggerFactory.getLogger(PasswordResetService.class).warn("Password recovery email delivery failed: {}", e.getClass().getSimpleName());
+      logMailFailure(e);
       // Roll back the unused token and avoid disclosing account existence to the client.
       throw new DeliveryUnavailable();
     }
@@ -110,6 +117,41 @@ public class PasswordResetService {
             "USER_ACCOUNT",
             user.getId(),
             request.getRemoteAddr()));
+  }
+
+  // Keep diagnostics useful without logging recipients, credentials, message bodies or reset links.
+  private static final Pattern SMTP_STATUS =
+      Pattern.compile("(?m)^\\s*([245]\\d{2})(?:[ -]+([245]\\.\\d{1,3}\\.\\d{1,3}))?(?=[\\s-]|$)");
+
+  private void logMailFailure(MailException failure) {
+    var logger = LoggerFactory.getLogger(PasswordResetService.class);
+    logger.warn("Password recovery email delivery failed: {}", failure.getClass().getSimpleName());
+    var pending = new ArrayDeque<Throwable>();
+    Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+    pending.add(failure);
+    while (!pending.isEmpty() && visited.size() < 20) {
+      Throwable cause = pending.removeFirst();
+      if (!visited.add(cause)) continue;
+      if (cause != failure) {
+        String status = "unavailable";
+        if (cause instanceof MessagingException && cause.getMessage() != null) {
+          var match = SMTP_STATUS.matcher(cause.getMessage());
+          if (match.find()) {
+            status = match.group(1) + (match.group(2) == null ? "" : " " + match.group(2));
+          }
+        }
+        logger.warn("SMTP diagnostic: cause={}, smtpStatus={}", cause.getClass().getSimpleName(), status);
+      }
+      if (cause.getCause() != null) pending.add(cause.getCause());
+      if (cause instanceof MessagingException messaging && messaging.getNextException() != null) {
+        pending.add(messaging.getNextException());
+      }
+      if (cause instanceof MailSendException send) {
+        for (Exception nested : send.getMessageExceptions()) {
+          if (nested != null) pending.add(nested);
+        }
+      }
+    }
   }
 
   @Transactional
